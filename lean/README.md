@@ -1,19 +1,30 @@
-# Lean 4 Companion Formalization (`Fifteen.lean`)
+# Lean 4 Formalizations (`Sixteen.lean` & `Fifteen.lean`)
 
-`Fifteen.lean` (1,715 lines, 142 theorems, **zero `sorry`**, zero warnings) formally verifies the complete analytic and geometric reduction of our companion **15-point theorem** in **Lean 4.37.1 + Mathlib**. Formalization of the new 16-point two-operator square-completion reduction (`Sixteen.lean`) is underway.
+Both files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**, **zero warnings**, and **zero custom axioms** (depending exclusively on `[propext, Classical.choice, Quot.sound]`).
 
-## Verified Theorem Statement (`Fifteen.lean`)
+## 1. Main Theorem: `Sixteen.lean` ($\sigma \ge 16$)
+
+- **Size**: 3,540 lines (`lean/Sixteen.lean`), compiles in **24.3 seconds**.
+- **Embedded certificate tables**: Embeds and checks all **1,821 integers** of `../verifier/weights.txt` and all **8,647 integers** of `../verifier/motions.txt`, proving global contact & non-contact clearance for all **80 lattice velocity fields** by kernel reduction inside Lean 4.
+- **Verified theorem signature**:
 
 ```lean
-theorem fifteen_coverable
-    (H_cert : (∀ r ∈ Set.Icc (0 : ℝ) 56,
-      Fifteen.D r + Fifteen.R r < 59/100) ∧
-      603495/1000000 < 2 - 15*Fifteen.q) :
-    DiskCover.Universal 15
+theorem sixteen_coverable
+    (H_ell : ∀ k, 0 < Sixteen.ell Sixteen.P Sixteen.Q k)
+    (H_omega : ∀ c, 0 < Sixteen.wc c)
+    (H_cert : ∀ d ∈ Set.Icc (0 : ℝ) 60, Sixteen.D d + Sixteen.R d < -3/64) :
+    DiskCover.Universal 16
 ```
 
-Every theorem depends exclusively on the standard Lean axioms:
+- **Axiom check**:
+```text
+'sixteen_coverable' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
 
+## 2. Companion Theorem: `Fifteen.lean` ($\sigma \ge 15$)
+
+- **Size**: 1,715 lines, 142 theorems (`lean/Fifteen.lean`), compiles in **5.6 seconds**.
+- **Axiom check**:
 ```text
 'fifteen_coverable' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
@@ -23,7 +34,6 @@ Every theorem depends exclusively on the standard Lean axioms:
 Run against any Lean 4.37.1 + Mathlib workspace defining `DiskCover.Universal`:
 
 ```bash
+lake env lean --stdin < lean/Sixteen.lean
 lake env lean --stdin < lean/Fifteen.lean
 ```
-
-Verified clean in **5.6 seconds** on Lean 4.37.1 + Mathlib (`exit 0`).

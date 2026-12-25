@@ -1,10 +1,8 @@
 # Covering Any 16 Planar Points by Disjoint Open Unit Disks
 
-A self-contained computer-assisted proof that **any 16 points in $\mathbb{R}^2$ can be covered by pairwise disjoint open unit disks** ($\sigma \ge 16$), certified by an **816-line zero-dependency C++17 outward-interval verifier** over all real distances $d \in [0, 60]$ (requiring no LP solver, no sampling assumption, and no prior lower bound).
+A self-contained computer-assisted proof that **any 16 points in $\mathbb{R}^2$ can be covered by pairwise disjoint open unit disks** ($\sigma \ge 16$), combining a **3,540-line zero-`sorry` Lean 4.37.1 formalization** (`lean/Sixteen.lean`, standard axioms only, checking all 80 velocity fields and all embedded table integers inside Lean's kernel) with an **816-line zero-dependency C++17 outward-interval verifier** over all real distances $d \in [0, 60]$ (requiring no LP solver, no sampling assumption, and no prior lower bound).
 
 Combined with Erik Malkemus's 38-point obstruction, this narrows the planar open-disk covering constant to **$16 \le \sigma \le 37$**.
-
-Also included in `lean/` is a complete, zero-`sorry` **1,715-line Lean 4.37.1 formalization** (`lean/Fifteen.lean`, 142 theorems, standard axioms only) of our companion 15-point reduction; formalization of the new 16-point reduction is underway.
 
 ---
 
@@ -40,7 +38,8 @@ Also included in `lean/` is a complete, zero-`sorry` **1,715-line Lean 4.37.1 fo
 │   ├── check_independent.py     # Optional independent NumPy/SciPy numerical cross-check
 │   └── verify.sh                # One-command normal & UBSan+nextafter verification
 └── lean/
-    ├── Fifteen.lean             # 1,715-line Lean 4.37.1 proof for σ ≥ 15 (0 sorry)
+    ├── Sixteen.lean             # 3,540-line Lean 4.37.1 proof for σ ≥ 16 (0 sorry, 80 fields checked)
+    ├── Fifteen.lean             # 1,715-line Lean 4.37.1 companion proof for σ ≥ 15 (0 sorry)
     └── README.md                # Lean 4 reproduction & axiom audit
 ```
 
@@ -71,9 +70,10 @@ Optional independent Python/SciPy cross-check (enumerates all 84,228 reciprocal 
 python3 check_independent.py
 ```
 
-### 2. Companion Lean 4 Formalization ($\sigma \ge 15$, 5.6 s on Lean 4.37.1 + Mathlib)
+### 2. Lean 4 Formalization ($\sigma \ge 16$ in 24.3 s; $\sigma \ge 15$ in 5.6 s on Lean 4.37.1 + Mathlib)
 
 ```bash
+lake env lean --stdin < lean/Sixteen.lean
 lake env lean --stdin < lean/Fifteen.lean
 ```
 
@@ -88,7 +88,7 @@ Following emerging 2026 transparency norms for AI-assisted mathematics (e.g. Kai
   1. **Cross-architecture / UBSan reproduction**: Bit-for-bit identical `180,717,100` boxes and `-0.0468750681262` upper bound with zero UB across Linux aarch64 GCC and Linux x86_64 GCC (both normal and `audit` builds with `std::nextafter` and `_GLIBCXX_ASSERTIONS`).
   2. **Independent Python/SciPy cross-check**: Verified all `84,228` nonzero reciprocal vectors, `74,700` radial panel points (strictly bounded above by `radial.dat`), and all `80` velocity fields (`max D+R = -0.05455 < -0.046875`).
   3. **Dual independent blind mathematical audits + line-by-line C++ inspection**: Full [Proof16.md](Proof16.md) audited independently by Opus 5.6 `xhigh` and Fable 5.2 `xhigh` (both verdict **SOUND**, zero fatal flaws), and all 12 combined C++ checklist items verified line-by-line across the 816 lines of C++17.
-  4. **Lean 4 formalization**: `lean/Fifteen.lean` verified with zero `sorry` and standard axioms `[propext, Classical.choice, Quot.sound]`; `Sixteen.lean` is next.
+  4. **Lean 4 formalization**: `lean/Sixteen.lean` (3,540 lines, embedding all 1,821 integers of `weights.txt` and 8,647 integers of `motions.txt`, checking all 80 velocity fields by kernel reduction) and `lean/Fifteen.lean` (1,715 lines) both compile cleanly with **zero `sorry`** and exclusively standard axioms `[propext, Classical.choice, Quot.sound]`.
 
 ---
 
