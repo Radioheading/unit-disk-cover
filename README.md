@@ -1,29 +1,45 @@
 # Covering Any 17 Planar Points by Disjoint Open Unit Disks
 
-Self-contained computer-assisted proofs that **any 17 points in $\mathbb{R}^2$ can be covered by pairwise disjoint open unit disks** ($\sigma \ge 17$), narrowing the open-disk planar covering constant (Inaba's problem) to **$17 \le \sigma \le 37$** when combined with Erik Malkemus's 38-point obstruction.
+Self-contained computer-assisted proofs that **any 17 points in ℝ² can be covered by pairwise disjoint open unit disks** (σ ≥ 17), narrowing the open-disk planar covering constant (Inaba's problem) to **17 ≤ σ ≤ 37** when combined with Erik Malkemus's 38-point obstruction.
+
+![Deforming the hexagonal packing and progress on Inaba's unit-disk covering problem](docs/fig_hero_17.png)
 
 This repository ships **two clean, self-contained proof packages**:
 
-1. **`seventeen/` + `lean/Seventeen.lean` ($\sigma \ge 17$, World Record)**: A zero-dependency **3,416-line C++17 outward-interval proof** (`Proof17.md` + 12 source/header files + 6 rational data files) certifying a **Zero-Wrapping 3D triangle inequality** over the entire closed domain $[0.0025, 29.4]^3$ with **zero unresolved boxes** (`160,437,660` box checks, `150,507,622` terminal leaves, `0 failed, 0 remaining`), independently reproduced across Linux AArch64 and Linux x86_64 under both normal and UBSan + `std::nextafter` builds (~22 min normal on 14 threads), paired with a **7,795-line zero-`sorry` Lean 4.37.1 conditional formalization** (`lean/Seventeen.lean`, ~54 s, standard axioms `[propext, Classical.choice, Quot.sound]` only, zero `native_decide`) verifying the entire reduction chain, all **110 active velocity fields**, all **48 anchor placements**, all **9,984 finite count inequalities**, and the star-square & anchor identities inside Lean 4's pure kernel.
-2. **`verifier/` + `lean/Sixteen.lean` ($\sigma \ge 16$, Pure-1D + Lean 4 Reduction)**: An ultra-clean **pure-1D** proof via two-operator Fourier square completion ($\mathcal{L} = I - P + 2Q > 0$) and 80 monotone lattice velocity fields (816 lines of C++17, ~1 min normal), paired with a **3,540-line zero-`sorry` Lean 4.37.1 conditional formalization** (`lean/Sixteen.lean`, 24.3 s, standard axioms only) that proves the full theoretical reduction and kernel-checks all 80 velocity fields and all 1,821 embedded table integers (conditional on the three numerical interval bounds certified by `verifier/`).
+1. **`seventeen/` + `lean/Seventeen.lean` (σ ≥ 17, World Record)**: A zero-dependency **3,416-line C++17 outward-interval proof** (`Proof17.md` + 12 source/header files + 6 rational data files) certifying a **Zero-Wrapping 3D triangle inequality** over the entire closed domain `[0.0025, 29.4]³` with **zero unresolved boxes** (`160,437,660` box checks, `150,507,622` terminal leaves, `0 failed, 0 remaining`), independently reproduced across Linux AArch64 and Linux x86_64 under both normal and UBSan + `std::nextafter` builds (~22 min normal on 14 threads), paired with a **7,795-line zero-`sorry` Lean 4.37.1 conditional formalization** (`lean/Seventeen.lean`, ~54 s, standard axioms `[propext, Classical.choice, Quot.sound]` only, zero `native_decide`) verifying the entire reduction chain, all **110 active velocity fields**, all **48 anchor placements**, all **9,984 finite count inequalities**, and the star-square and anchor identities inside Lean 4's pure kernel.
+2. **`verifier/` + `lean/Sixteen.lean` (σ ≥ 16, Pure-1D + Lean 4 Reduction)**: An ultra-clean **pure-1D** proof via two-operator Fourier square completion (`L = I - P + 2Q > 0`) and 80 monotone lattice velocity fields (816 lines of C++17, ~1 min normal), paired with a **3,540-line zero-`sorry` Lean 4.37.1 conditional formalization** (`lean/Sixteen.lean`, 24.3 s, standard axioms only) that proves the full theoretical reduction and kernel-checks all 80 velocity fields and all 1,821 embedded table integers (conditional on the three numerical interval bounds certified by `verifier/`).
 
 ---
 
 ## Main Theorem
 
-> **Theorem ($\sigma \ge 17$).** For every finite set $X \subset \mathbb{R}^2$ with $|X| \le 17$, there exists a finite set of disk centers $C \subset \mathbb{R}^2$ such that $|c - c'| \ge 2$ for all distinct $c, c' \in C$ and $\min_{c \in C} |x - c| < 1$ for every $x \in X$.
+> **Theorem (σ ≥ 17).** For every finite set $`X \subset \mathbb{R}^2`$ with $`|X| \le 17`$, there exists a finite set of disk centers $`C \subset \mathbb{R}^2`$ such that $`|c - c'| \ge 2`$ for all distinct $`c, c' \in C`$ and $`\min_{c \in C} |x - c| < 1`$ for every $`x \in X`$.
 
 ### Proof Architecture
 
-#### Stage 1 — Pure 1D Two-Operator Proof of $\sigma \ge 16$ & Reduction to $[0.0025, 29.4]^3$
-1. **$\sigma \ge 16$ (`verifier/`, `Proof16.md`, `lean/Sixteen.lean`)**: Four half-period translates force $M \le 13$ a.s.; pairing symmetric nonnegative translation averages $P, Q$ via $\mathcal{L} = I - P + 2Q > 0$ with 80 monotone lattice velocity fields reduces any 16-point counterexample to a single 1D radial inequality $D(d) + R(d) < -3/64$ on $[0, 60]$ (normalized $< 0.496420 < 0.510395 = 2 - 16q$).
-2. **Minimum distance $d_{\min} > 0.0025$**: Replacing any pair at distance $\le 0.0025$ by a single marked midpoint of target radius $R = 0.99875$ reduces to a 16-site marked covering problem certified in `seventeen/` (`-DMARKED`).
-3. **Maximum diameter $\operatorname{diam} < 29.4$**: An explicit strip-projection induction (`k = 2..9`, worst cap `0.945981 < 0.946`) rules out any minimal 17-point counterexample of diameter $\ge 29.4$, confining all realized triangles to the closed cube $[0.0025, 29.4]^3$.
+#### Stage 1: Pure 1D Two-Operator Proof of σ ≥ 16 and Reduction to `[0.0025, 29.4]³`
 
-#### Stage 2 — Zero-Wrapping 3D Triangle Certificate for $\sigma \ge 17$ (`seventeen/`)
-1. **Zero-Wrapping Pose Inequality**: Uses 2 Fourier square-completion operators + 4 auxiliary motion lists (410 cell–motion pairs from 110 integer-verified monotone velocity fields) with **zero positive 3D joint motion coefficients** ($A_e \ge 0$, $B_e, C_e \le 0$), eliminating signed-cancellation interval wrapping at the root. All 9,984 integer count inequalities pass with minimum surplus `262,683` ticks (`0` deficit).
-2. **Star Squares (Orders $0..12$) & Disk-Smoothed Anchors**: Adds 633 nonnegative star squares $\frac{\rho}{272}\sum_i |\sum_{j\ne i} f(d_{ij})e^{io\theta_{ij}}|^2 \ge 0$ (triangle representative $\frac{\rho}{3}\sum f(d)^2 + 5\rho \sum f(a)f(b)\cos(o\phi_{ab})$ on 51 knots) and 48 disk-smoothed 2-point placements with global Lipschitz constant $2/(\pi r)$.
-3. **100.000% Closed-Domain Certification**: `seventeen/scan.cpp` encloses the resulting 3D triangle functional $\Phi(a,b,c) < 0$ across every realizable triple in $[0.0025, 29.4]^3$ (including all boundaries and collinear degeneracies), terminating with **`0 failed, 0 remaining`** and exact residual volume `0 / 25412182897593750000000`.
+1. **σ ≥ 16 (`verifier/`, `Proof16.md`, `lean/Sixteen.lean`)**: Four half-period translates force $`M \le 13`$ a.s.; pairing symmetric nonnegative translation averages $`P, Q`$ via $`\mathcal{L} = I - P + 2Q > 0`$ with 80 monotone lattice velocity fields reduces any 16-point counterexample to a single 1D radial inequality on $`[0, 60]`$:
+
+```math
+D(d) + R(d) < -\frac{3}{64} = -0.046875 \quad \forall\, d \in [0, 60] \qquad (\text{normalized } < 0.496420 < 0.510395 = 2 - 16q).
+```
+
+2. **Minimum distance `d_min > 0.0025`**: Replacing any pair at distance ≤ 0.0025 by a single marked midpoint of target radius `R = 0.99875` reduces to a 16-site marked covering problem certified in `seventeen/` (`-DMARKED`).
+3. **Maximum diameter `diam < 29.4`**: An explicit strip-projection induction (`k = 2..9`, worst cap `0.945981 < 0.946`) rules out any minimal 17-point counterexample of diameter ≥ 29.4, confining all realized triangles to the closed cube `[0.0025, 29.4]³`.
+
+#### Stage 2: Zero-Wrapping 3D Triangle Certificate for σ ≥ 17 (`seventeen/`)
+
+1. **Zero-Wrapping Pose Inequality**: Uses 2 Fourier square-completion operators plus 4 auxiliary motion lists (410 cell–motion pairs from 110 integer-verified monotone velocity fields) with **zero positive 3D joint motion coefficients** ($`A_e \ge 0`$, $`B_e, C_e \le 0`$), eliminating signed-cancellation interval wrapping at the root. All 9,984 integer count inequalities pass with minimum surplus `262,683` ticks (`0` deficit).
+2. **Star Squares (Orders 0..12) and Disk-Smoothed Anchors**: Adds 633 nonnegative star squares on 51 knots together with 48 disk-smoothed 2-point placements (global Lipschitz constant $`2/(\pi r)`$):
+
+```math
+\frac{\rho}{272}\sum_{i=1}^{17}\left\lvert\sum_{j\ne i} f(d_{ij})\,e^{\,\mathrm{i} o\theta_{ij}}\right\rvert^2 \ge 0
+\quad\Longleftrightarrow\quad
+\text{triangle representative } \frac{\rho}{3}\sum_{d\in\{a,b,c\}} f(d)^2 + 5\rho \sum_{\text{vertices}} f(a)f(b)\cos(o\phi_{ab}).
+```
+
+3. **100.000% Closed-Domain Certification**: `seventeen/scan.cpp` encloses the resulting 3D triangle functional $`\Phi(a,b,c) < 0`$ across every realizable triple in `[0.0025, 29.4]³` (including all boundaries and collinear degeneracies), terminating with **`0 failed, 0 remaining`** and exact residual volume `0 / 25412182897593750000000`.
 
 ---
 
@@ -35,6 +51,8 @@ This repository ships **two clean, self-contained proof packages**:
 ├── report.md                    # Technical report for σ ≥ 17 & σ ≥ 16
 ├── AUDIT.md                     # 5-way independent verification & Lean scope ledger
 ├── Proof16.md                   # Complete self-contained mathematical proof of σ ≥ 16
+├── docs/
+│   └── fig_hero_17.png          # Visual overview of monotone packing flow & bounds
 ├── seventeen/                   # Self-contained σ ≥ 17 proof package (SHA-256 ec1af2f5...)
 │   ├── Proof17.md               # Complete self-contained mathematical proof of σ ≥ 17
 │   ├── verify.sh                # One-command normal & UBSan+nextafter verification
@@ -56,7 +74,7 @@ This repository ships **two clean, self-contained proof packages**:
 
 ## Quick Reproduction
 
-### 1. Verify $\sigma \ge 17$ (`seventeen/`, ~22 min normal / ~49 min UBSan audit on 14 threads)
+### 1. Verify σ ≥ 17 (`seventeen/`, ~22 min normal / ~49 min UBSan audit on 14 threads)
 
 ```bash
 cd seventeen
@@ -71,7 +89,7 @@ Expected final lines on both builds (identical on AArch64 and x86_64):
 100.000% verified. 0 failed, 0 remaining.
 ```
 
-### 2. Verify $\sigma \ge 16$ Pure-1D Certificate (`verifier/`, ~1 min normal / ~2.5 min UBSan audit)
+### 2. Verify σ ≥ 16 Pure-1D Certificate (`verifier/`, ~1 min normal / ~2.5 min UBSan audit)
 
 ```bash
 cd verifier
@@ -80,7 +98,7 @@ bash verify.sh audit
 python3 check_independent.py   # optional independent Python/SciPy check (84,228 vectors)
 ```
 
-### 3. Check Lean 4 Conditional Formalizations ($\sigma \ge 17$ in ~54 s; $\sigma \ge 16$ in 24.3 s; $\sigma \ge 15$ in 5.6 s)
+### 3. Check Lean 4 Conditional Formalizations (σ ≥ 17 in ~54 s; σ ≥ 16 in 24.3 s; σ ≥ 15 in 5.6 s)
 
 ```bash
 lake env lean --stdin < lean/Seventeen.lean
@@ -97,16 +115,16 @@ lake env lean --stdin < lean/Fifteen.lean
 * **Steering & Verification Architecture**: Xingyang Li & Kunpeng Wang (problem decomposition, dead-end diagnosis, cross-model orchestration, independent multi-architecture & adversarial audit pipeline).
 * **Multi-Model Research Team**:
   * **Gemini 4 Neon `xhigh`**: Invented and validated the Zero-Wrapping 3D formulation (eliminating positive 3D motion terms, introducing order-12 star squares and disk-smoothed 2-point anchors).
-  * **GPT-6.3 Astra `xhigh`**: Discovered the pure-1D two-operator Fourier square completion ($\sigma \ge 16$), authored `lean/Sixteen.lean` & `lean/Fifteen.lean`, and engineered the zero-dependency 3,416-line `seventeen/` verifier achieving `0 failed, 0 remaining`.
-  * **Claude Opus 5.6 `xhigh` & Claude Fable 5.2 `xhigh`**: Independent blind adversarial audits of both $\sigma \ge 16$ and $\sigma \ge 17$ (all verdict **SOUND**; see [AUDIT.md](AUDIT.md)).
+  * **GPT-6.3 Astra `xhigh`**: Discovered the pure-1D two-operator Fourier square completion (σ ≥ 16), authored `lean/Seventeen.lean`, `lean/Sixteen.lean`, and `lean/Fifteen.lean`, and engineered the zero-dependency 3,416-line `seventeen/` verifier achieving `0 failed, 0 remaining`.
+  * **Claude Opus 5.6 `xhigh` & Claude Fable 5.2 `xhigh`**: Independent blind adversarial audits of both σ ≥ 16 and σ ≥ 17 (all verdict **SOUND**; see [AUDIT.md](AUDIT.md)).
 
 ---
 
 ## Context & References
 
 * Grant Sanderson (3Blue1Brown), MoMath & Peter Winkler — [*This solution defies expectations*](https://www.youtube.com/watch?v=j2OwxOGwadU) (Dec 2026)
-* G. Aloupis, R. A. Hearn, H. Iwasawa, R. Uehara — *Covering Points with Disjoint Unit Disks* (2012)
-* S. Bundo & T. Nakai — [*Improved Bounds for Two Unit Disk Covering Problems*](https://arxiv.org/abs/2612.13642) (Dec 2026, $12 \le \sigma \le 42$)
+* G. Aloupis, R. A. Hearn, H. Iwasawa, R. Uehara — *Covering Points with Disjoint Unit Disks*, CCCG 2012
+* S. Bundo & T. Nakai — [*Improved Bounds for Two Unit Disk Covering Problems*](https://arxiv.org/abs/2612.13642) (Dec 2026, 12 ≤ σ ≤ 42)
 * P. Perrault — [*Any 12 points can be covered by disjoint unit disks*](https://arxiv.org/abs/2612.16399) (Dec 2026, closed disks)
-* J. Chen — [*Covering thirteen points by disjoint open unit discs*](https://hexagonmath.org/2612.03260v1) (Dec 2026, $\sigma \ge 13$)
-* E. Malkemus — [`unit-disk-cover` v1.1.0](https://github.com/erikmalk/unit-disk-cover) & [ContextGrip Research](https://localhoist.ai/research/unit-disk-cover) (Dec 2026, $14 \le \sigma \le 37$)
+* J. Chen — [*Covering thirteen points by disjoint open unit discs*](https://hexagonmath.org/2612.03260v1) (Dec 2026, σ ≥ 13)
+* E. Malkemus — [`unit-disk-cover` v1.1.0](https://github.com/erikmalk/unit-disk-cover) & [ContextGrip Research](https://localhoist.ai/research/unit-disk-cover) (Dec 2026, 14 ≤ σ ≤ 37)
