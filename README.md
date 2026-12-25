@@ -7,7 +7,7 @@ Self-contained computer-assisted proofs that **any 17 points in ℝ² can be cov
 This repository ships **two clean, self-contained proof packages**:
 
 1. **`seventeen/` + `lean/Seventeen.lean` (σ ≥ 17, World Record)**: A zero-dependency **3,416-line C++17 outward-interval proof** (`Proof17.md` + 12 source/header files + 6 rational data files) certifying a **Zero-Wrapping 3D triangle inequality** over the entire closed domain `[0.0025, 29.4]³` with **zero unresolved boxes** (`160,437,660` box checks, `150,507,622` terminal leaves, `0 failed, 0 remaining`), independently reproduced across Linux AArch64 and Linux x86_64 under both normal and UBSan + `std::nextafter` builds (~22 min normal on 14 threads), paired with a **7,795-line zero-`sorry` Lean 4.37.1 conditional formalization** (`lean/Seventeen.lean`, ~54 s, standard axioms `[propext, Classical.choice, Quot.sound]` only, zero `native_decide`) verifying the entire reduction chain, all **110 active velocity fields**, all **48 anchor placements**, all **9,984 finite count inequalities**, and the star-square and anchor identities inside Lean 4's pure kernel.
-2. **`verifier/` + `lean/Sixteen.lean` (σ ≥ 16, Pure-1D + Lean 4 Reduction)**: An ultra-clean **pure-1D** proof via two-operator Fourier square completion (`L = I - P + 2Q > 0`) and 80 monotone lattice velocity fields (816 lines of C++17, ~1 min normal), paired with a **3,540-line zero-`sorry` Lean 4.37.1 conditional formalization** (`lean/Sixteen.lean`, 24.3 s, standard axioms only) that proves the full theoretical reduction and kernel-checks all 80 velocity fields and all 1,821 embedded table integers (conditional on the three numerical interval bounds certified by `verifier/`).
+2. **`lean/uncond16/` + `verifier/` (σ ≥ 16, Zero-C++ Unconditional Lean 4 + Pure-1D)**: An ultra-clean **pure-1D** proof via two-operator Fourier square completion (`L = I - P + 2Q > 0`) and 80 monotone lattice velocity fields, now **discharged unconditionally inside Lean 4 with ZERO external C++ (`lean/uncond16/UncondSixteen.lean`: `theorem sixteen_coverable_unconditional : DiskCover.Universal 16`, zero hypotheses, zero `sorry`)**! Specifically, `H_omega`, `H_ell`, and the full soundness theorem `Cert.certOK_sound` (covering `2^-48` fixed-point arithmetic, `sqrt`, `cos`, `sin`, `π`, Bessel `J0/J1`, Gauss-Legendre quadrature, and arc/box bounds) are proved in Lean 4's pure kernel (`[propext, Classical.choice, Quot.sound]` only), with a single `native_decide` evaluating `certOK` across all 3,200 intervals in ~3m 20s (also accompanied by the standalone 816-line C++17 `verifier/` and conditional `lean/Sixteen.lean`).
 
 ---
 
@@ -64,6 +64,7 @@ D(d) + R(d) < -\frac{3}{64} = -0.046875 \quad \forall\, d \in [0, 60] \qquad (\t
 │   ├── bounds.hpp, special.hpp, arcs.hpp, motions.hpp, radial.cpp, cover.cpp
 │   ├── weights.txt, motions.txt, check_independent.py, verify.sh
 └── lean/
+    ├── uncond16/                # Zero-C++ unconditional Lean 4 proof of σ ≥ 16 (0 hypotheses, 0 sorry; H_omega, H_ell & certOK_sound pure kernel + 1 native_decide)
     ├── Seventeen.lean           # 7,795-line Lean 4.37.1 conditional proof of σ ≥ 17 (0 sorry, 110 fields & 48 anchors kernel-checked)
     ├── Sixteen.lean             # 3,540-line Lean 4.37.1 conditional proof of σ ≥ 16 (0 sorry, 80 fields kernel-checked)
     ├── Fifteen.lean             # 1,715-line Lean 4.37.1 companion proof of σ ≥ 15 (0 sorry)
@@ -98,15 +99,22 @@ bash verify.sh audit
 python3 check_independent.py   # optional independent Python/SciPy check (84,228 vectors)
 ```
 
-### 3. Check Lean 4 Conditional Formalizations (σ ≥ 17 in ~54 s; σ ≥ 16 in 24.3 s; σ ≥ 15 in 5.6 s)
+### 3. Check Lean 4 Formalizations (Unconditional σ ≥ 16 + Conditional σ ≥ 17 / 16 / 15)
 
 ```bash
+# Unconditional zero-C++ proof of σ ≥ 16 (inside a Lean 4.37.1 + Mathlib workspace with lean/uncond16/):
+lake build UncondCore Uncond Sixteen
+lake env lean --stdin < lean/uncond16/UncondSixteen.lean
+
+# Conditional pure-kernel reductions (0 sorry, 0 native_decide, [propext, Classical.choice, Quot.sound] only):
 lake env lean --stdin < lean/Seventeen.lean
 lake env lean --stdin < lean/Sixteen.lean
 lake env lean --stdin < lean/Fifteen.lean
 ```
 
-> **Transparency on Lean 4 scope:** Both `lean/Seventeen.lean` (7,795 lines) and `lean/Sixteen.lean` (3,540 lines) compile with zero `sorry`, zero `native_decide`, and exclusively standard axioms `[propext, Classical.choice, Quot.sound]`. They prove the complete theoretical reductions and kernel-check all discrete certificate tables (velocity fields, cell weights, count inequalities, and anchor placements) **conditional on the continuous numerical interval bounds** discharged by `seventeen/` and `verifier/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
+> **Transparency on Lean 4 scope:**
+> - **σ ≥ 16 (`lean/uncond16/UncondSixteen.lean`)** is **unconditional with ZERO external C++**: `theorem sixteen_coverable_unconditional : DiskCover.Universal 16` has zero hypotheses and zero `sorry`. `H_omega`, `H_ell`, and the soundness theorem `Cert.certOK_sound` are proved using only `[propext, Classical.choice, Quot.sound]`; a single `native_decide` evaluates `certOK` over 3,200 intervals (~3m 20s on a 256-thread host).
+> - **σ ≥ 17 (`lean/Seventeen.lean`, 7,795 lines)** compiles with zero `sorry`, zero `native_decide`, and exclusively `[propext, Classical.choice, Quot.sound]`, proving the full theoretical reduction and kernel-checking all 110 velocity fields, 256 cell weights, 9,984 count inequalities, and 48 anchor placements **conditional on 7 continuous numerical interval bounds** discharged by `seventeen/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
 
 ---
 
@@ -116,7 +124,7 @@ lake env lean --stdin < lean/Fifteen.lean
 * **Multi-Model Research Team**:
   * **Gemini 4 Neon `xhigh`**: Invented and validated the Zero-Wrapping 3D formulation (eliminating positive 3D motion terms, introducing order-12 star squares and disk-smoothed 2-point anchors).
   * **GPT-6.3 Astra `xhigh`**: Discovered the pure-1D two-operator Fourier square completion (σ ≥ 16), authored `lean/Seventeen.lean`, `lean/Sixteen.lean`, and `lean/Fifteen.lean`, and engineered the zero-dependency 3,416-line `seventeen/` verifier achieving `0 failed, 0 remaining`.
-  * **Claude Opus 5.6 `xhigh` & Claude Fable 5.2 `xhigh`**: Independent blind adversarial audits of both σ ≥ 16 and σ ≥ 17 (all verdict **SOUND**; see [AUDIT.md](AUDIT.md)).
+  * **Claude Opus 5.6 `xhigh` & Claude Fable 5.2 `xhigh`**: Independent blind adversarial audits of both σ ≥ 16 and σ ≥ 17 (all verdict **SOUND**; see [AUDIT.md](AUDIT.md)); **Claude Opus 5.6 `xhigh`** also authored the complete zero-C++ unconditional Lean 4 formalization of σ ≥ 16 (`lean/uncond16/`).
 
 ---
 

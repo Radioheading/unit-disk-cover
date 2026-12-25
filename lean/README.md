@@ -1,10 +1,26 @@
-# Lean 4 Formalizations (`Seventeen.lean`, `Sixteen.lean` & `Fifteen.lean`)
+# Lean 4 Formalizations (`uncond16/`, `Seventeen.lean`, `Sixteen.lean` & `Fifteen.lean`)
 
-All three files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**, **zero warnings**, **zero `native_decide`**, and **zero custom axioms** (depending exclusively on `[propext, Classical.choice, Quot.sound]`).
+All files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**, **zero warnings**, and **zero custom axioms**.
 
-## Scope & Transparency
+## 0. Unconditional Zero-C++ Proof of $\sigma \ge 16$ (`lean/uncond16/UncondSixteen.lean`)
 
-`Seventeen.lean` and `Sixteen.lean` are **conditional formalizations**: they prove the entire mathematical reduction and check all discrete certificate tables (velocity fields, cell weights, anchor placements, and finite count inequalities) inside Lean 4's pure kernel, while taking the continuous numerical interval inequalities as explicit theorem hypotheses discharged by the standalone zero-dependency C++17 outward-interval verifiers (`../seventeen/` and `../verifier/`, both reproduced identically across Linux AArch64 and x86_64 under normal and UBSan + `std::nextafter` builds).
+- **Statement**: `theorem sixteen_coverable_unconditional : DiskCover.Universal 16` (**zero hypotheses, zero external C++17!**)
+- **How each hypothesis of `Sixteen.lean` is discharged**:
+  - `H_omega` (`Sixteen.omega_pos`, `Uncond/Omega.lean`): proved in Lean's pure kernel (`[propext, Classical.choice, Quot.sound]` only).
+  - `H_ell` (`Sixteen.ell_pos`, `Uncond/Ell.lean`): proved in Lean's pure kernel (`[propext, Classical.choice, Quot.sound]` only, zero `native_decide`).
+  - `H_cert`: `Cert.certOK_sound` (`certOK = true → ∀ d ∈ [0, 60], Sixteen.D d + Sixteen.R d < -3/64`, covering `2^-48` fixed-point arithmetic, `sqrt`, `cos`, `sin`, `π`, Bessel `J0`/`J1` series & asymptotics, Gauss-Legendre quadrature, and arc/box bounds) is proved in Lean's **pure kernel** (`[propext, Classical.choice, Quot.sound]` only); a single `native_decide` (`Uncond/Certificate.lean`) evaluates `certOK` over 3,200 intervals (~3m 20s wall time on a 256-thread host).
+- **Exact `#print axioms` output**:
+```text
+'Sixteen.omega_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sixteen.ell_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cert.certOK_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'sixteen_coverable_unconditional' depends on axioms: [propext, Classical.choice, Quot.sound, Cert.cert_ok._native.native_decide.ax_1_1]
+```
+- See [uncond16/REPORT.md](uncond16/REPORT.md) for module breakdown and build instructions.
+
+## Scope & Transparency for Conditional Pure-Kernel Files
+
+`Seventeen.lean` and `Sixteen.lean` are **pure-kernel conditional formalizations** (zero `native_decide`, `[propext, Classical.choice, Quot.sound]` only): they prove the entire mathematical reduction and check all discrete certificate tables (velocity fields, cell weights, anchor placements, and finite count inequalities) inside Lean 4's pure kernel, while taking the continuous numerical interval inequalities as explicit theorem hypotheses discharged by the standalone zero-dependency C++17 outward-interval verifiers (`../seventeen/` and `../verifier/`).
 
 ## 1. `Seventeen.lean` ($\sigma \ge 17$)
 
