@@ -1,14 +1,39 @@
-# Lean 4 Formalizations (`Sixteen.lean` & `Fifteen.lean`)
+# Lean 4 Formalizations (`Seventeen.lean`, `Sixteen.lean` & `Fifteen.lean`)
 
-Both files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**, **zero warnings**, and **zero custom axioms** (depending exclusively on `[propext, Classical.choice, Quot.sound]`).
+All three files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**, **zero warnings**, **zero `native_decide`**, and **zero custom axioms** (depending exclusively on `[propext, Classical.choice, Quot.sound]`).
 
 ## Scope & Transparency
 
-`Sixteen.lean` is a **conditional formalization**: it proves the entire mathematical reduction and checks all embedded discrete certificate data inside Lean 4's kernel, while taking the three continuous numerical interval inequalities (`H_ell`, `H_omega`, `H_cert`) as explicit theorem hypotheses discharged by the standalone C++17 outward-interval verifier `../verifier/` (reproduced identically across AArch64 and x86_64 under normal and UBSan + `std::nextafter` builds).
+`Seventeen.lean` and `Sixteen.lean` are **conditional formalizations**: they prove the entire mathematical reduction and check all discrete certificate tables (velocity fields, cell weights, anchor placements, and finite count inequalities) inside Lean 4's pure kernel, while taking the continuous numerical interval inequalities as explicit theorem hypotheses discharged by the standalone zero-dependency C++17 outward-interval verifiers (`../seventeen/` and `../verifier/`, both reproduced identically across Linux AArch64 and x86_64 under normal and UBSan + `std::nextafter` builds).
 
-A companion Lean 4 conditional formalization for $\sigma \ge 17$ (`lean/Seventeen.lean`) is currently in progress.
+## 1. `Seventeen.lean` ($\sigma \ge 17$)
 
-## 1. `Sixteen.lean` ($\sigma \ge 16$)
+- **Size**: 7,795 lines (`lean/Seventeen.lean`), compiles in **~54 seconds** on Lean 4.37.1 + Mathlib.
+- **Proved unconditionally inside Lean 4's pure kernel**:
+  - Full reduction chain (`Universal 16` derived internally from marked coverage, strict pair separation $d_{\min} > 1/400$, strict projection diameter bound $\operatorname{diam} < 147/5$, closure onto $[1/400, 147/5]^3$);
+  - All **110 active monotone velocity fields** (`10,780` integer entries from `../seventeen/moves.txt`) verified globally on the infinite triangular lattice;
+  - All **256 cell weights**, all **9,984 finite count inequalities `(I)`**, and all **48 actual smooth anchor placements** (`placements`, `weights_valid`, `Marked.cell_bound`);
+  - Exact two-operator Fourier square completion, `17 / 272 / 4080` triangle normalization `(II)`, unconditional star-square identity (`1/3` diagonal & `5` cross across orders $0..12$), and unconditional 4-way disk-smoothed anchor nonnegativity.
+- **Verified theorem signature** (explicitly conditional on the 7 numerical bounds verified by `../seventeen/verify.sh`):
+
+```lean
+theorem seventeen_coverable
+    (H_marked_tile : Marked.TileBound)
+    (H_marked_ell : Marked.EllBound)
+    (H_marked_radial : Marked.RadialBounds)
+    (H_projection : Projection.CapBounds)
+    (H_tile : TileBound)
+    (H_ell : Denominators)
+    (H_phi_neg : ∀ a b c, Domain a b c → Phi a b c < 0) :
+    DiskCover.Universal 17
+```
+
+- **Axiom check**:
+```text
+'seventeen_coverable' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+## 2. `Sixteen.lean` ($\sigma \ge 16$)
 
 - **Size**: 3,540 lines (`lean/Sixteen.lean`), compiles in **24.3 seconds**.
 - **Proved inside Lean 4**: minimal counterexample reduction (`diam ≤ 60`), four half-period translations (`M ≤ 13`), two-operator Fourier square completion ($\mathcal{L} = I - P + 2Q$), Bessel/Fourier identities, high-frequency tail formula above $176\pi$, and **kernel reduction checking all 1,821 integers of `../verifier/weights.txt` and all 8,647 integers of `../verifier/motions.txt`** (global contact and non-contact clearance for all **80 lattice velocity fields**).
@@ -27,7 +52,7 @@ theorem sixteen_coverable
 'sixteen_coverable' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-## 2. `Fifteen.lean` ($\sigma \ge 15$)
+## 3. `Fifteen.lean` ($\sigma \ge 15$)
 
 - **Size**: 1,715 lines, 142 theorems (`lean/Fifteen.lean`), compiles in **5.6 seconds**.
 - **Axiom check**:
@@ -40,6 +65,7 @@ theorem sixteen_coverable
 Run against any Lean 4.37.1 + Mathlib workspace defining `DiskCover.Universal`:
 
 ```bash
+lake env lean --stdin < lean/Seventeen.lean
 lake env lean --stdin < lean/Sixteen.lean
 lake env lean --stdin < lean/Fifteen.lean
 ```
