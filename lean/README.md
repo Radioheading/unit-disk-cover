@@ -22,7 +22,18 @@ lake build UncondSeventeenM4        # σ ≥ 17 with the single premise H_phi_ne
 lake build                          # or: all of the above (the default targets)
 ```
 
-Each file ends with `#print axioms`, so `lake build` prints the axiom lists quoted below. BUILD_TIMES_PLACEHOLDER
+Each file ends with `#print axioms`, so `lake build` prints the axiom lists quoted below. Lake also prints a notice for each non-`module` file that imports Mathlib (`... designed for use with the module system; consider adding module to the start of this file`); it is not a Lean warning about the proofs and does not affect them.
+
+Measured from a fresh clone of this workspace (exact commands above):
+
+| Step | Linux x86_64, 256 cores | macOS arm64 laptop (10 cores, 16 GB) |
+|---|---|---|
+| `lake exe cache get` | 49 s | 92 s |
+| `lake build Fifteen Sixteen Seventeen` | 72 s | 26 s + 109 s + 171 s, run one by one (incl. 26 s for `Universal`) |
+| `lake build UncondSixteen` | 236 s, passes | aborted twice in `Uncond/Certificate.lean` (SIGABRT after 75 min, then after 53 s) |
+| `lake build UncondSeventeenM4` | 271 s, passes (`Build completed successfully (18573 jobs)`) | not run (needs the same certificate) |
+
+The two `native_decide` certificates (`Uncond/Certificate.lean`, `Uncond/MarkCertificate.lean`) run the precompiled checker on all cores; they need hundreds of CPU-minutes, so use a many-core Linux machine for them. On the macOS arm64 laptop both attempts at `Uncond/Certificate.lean` crashed inside the Lean runtime. macOS malloc reported "pointer being freed was not allocated" in `lean::mpz::~mpz` (big-integer memory), called from the precompiled checker running in parallel tasks. The first crash came from `Cert.phase` via `lean_int_big_add`, the second from `Cert.dotGo` via `lean_dec_ref`. These are crashes, not a `false` result: `native_decide` never returned a value. The crash site changes from run to run, which suggests a runtime or memory problem on that platform; the cause has not been identified. The same Lean sources pass on Linux x86_64, so use Linux for `UncondSixteen` and `UncondSeventeenM4`.
 
 `lean/uncond16/SeventeenM3.lean` repeats `lean/Seventeen.lean` byte for byte (its first 7,795 lines) and then adds the discharge of five hypotheses. We keep the copy as is: the shared part relies on the file-level `noncomputable section` and `open` lines of `Seventeen.lean`, so replacing it by `import Seventeen` would need new header lines, not only an import change. The two libraries are never imported together.
 
