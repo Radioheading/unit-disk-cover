@@ -129,13 +129,13 @@ lake build UncondSixteen             # σ ≥ 16, zero hypotheses (one native_de
 lake build UncondSeventeenM4         # σ ≥ 17, single premise H_phi_neg (two native_decide)
 ```
 
-Every file ends with `#print axioms`, so the build prints the axiom lists quoted below. Measured times are in [lean/README.md](lean/README.md#build-from-a-fresh-clone).
+Every file ends with `#print axioms`, so the build prints the axiom lists quoted below. The two `native_decide` targets are verified on Linux x86_64; on macOS arm64 the Lean runtime crashed during the certificate evaluation, so build those on Linux (see [lean/README.md](lean/README.md#build-from-a-fresh-clone)). Measured times are in [lean/README.md](lean/README.md#build-from-a-fresh-clone).
 
 > **Transparency on Lean 4 scope:**
 > - **σ ≥ 16 (`lean/uncond16/UncondSixteen.lean`)** is **unconditional with ZERO external C++**: `theorem sixteen_coverable_unconditional : DiskCover.Universal 16` has zero hypotheses and zero `sorry`. `H_omega`, `H_ell`, and the soundness theorem `Cert.certOK_sound` are proved using only `[propext, Classical.choice, Quot.sound]`; a single `native_decide` evaluates `certOK` over 3,200 intervals (~3m 20s on a 256-thread host).
 > - **σ ≥ 17 (`lean/uncond16/UncondSeventeenM4.lean` & `lean/Seventeen.lean`)**:
 >   - `lean/Seventeen.lean` (7,795 lines, pure kernel `[propext, Classical.choice, Quot.sound]`, zero `native_decide`, zero `sorry`) proves the full reduction and kernel-checks all 110 velocity fields, 256 cell weights, 9,984 count inequalities, and 48 anchor placements conditional on 7 numerical hypotheses.
->   - `lean/uncond16/SeventeenM3.lean` discharges **5 of the 7 hypotheses inside Lean 4's pure kernel** (zero `native_decide`), and **`lean/uncond16/UncondSeventeenM4.lean`** (`theorem seventeen_coverable_one_premise`, zero `sorry`) discharges the 6th (`H_marked_radial`, soundness `Cert.Mark.certOK_sound` proved in pure kernel + 1 `native_decide` over 2,821 intervals in 127 s), leaving **only the single 3D triangle scan `H_phi_neg`** verified by `seventeen/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
+>   - `lean/uncond16/SeventeenM3.lean` discharges **5 of the 7 hypotheses inside Lean 4's pure kernel** (zero `native_decide`), and **`lean/uncond16/UncondSeventeenM4.lean`** (`theorem seventeen_coverable_one_premise`, zero `sorry`) discharges the 6th (`H_marked_radial`, soundness `Cert.Mark.certOK_sound` proved in pure kernel + 1 `native_decide` over 2,821 intervals in 127 s; with `Cert.cert_ok` the target uses two `native_decide` in total), leaving **only the single 3D triangle scan `H_phi_neg`** verified by `seventeen/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
 
 ---
 

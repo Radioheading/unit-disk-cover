@@ -1,6 +1,6 @@
 # Lean 4 Formalizations (`uncond16/`, `Seventeen.lean`, `Sixteen.lean` & `Fifteen.lean`)
 
-All files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**, **zero warnings**, and **zero custom axioms**.
+All files compile under **Lean 4.37.1 + Mathlib** with **zero `sorry`** and **no custom axioms**: the pure-kernel files use only `[propext, Classical.choice, Quot.sound]`, and the two unconditional targets additionally trust the axiom that `native_decide` introduces (see below). Lake prints notices about Mathlib's module system; they are not Lean warnings.
 
 > **Credit — `Universal` is Erik Malkemus's work.** Every file here starts with `import Universal`. That library (the definition `DiskCover.Universal`, `DiskCover.Area`, `DiskCover.Loss.Geometry` and the geometry they rest on) is **not** part of this repository: it is Erik Malkemus's MIT-licensed Lean development in [erikmalk/unit-disk-cover](https://github.com/erikmalk/unit-disk-cover), subdirectory `fourteen/`, and `lakefile.toml` pulls it as a Lake dependency pinned to commit `7aeb9256f04dcf0f6dbc2a3f4ca3101efb589bf4` (release v1.1.0).
 
