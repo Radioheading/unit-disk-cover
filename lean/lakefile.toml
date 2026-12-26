@@ -1,0 +1,53 @@
+name = "unit_disk_cover"
+version = "0.1.0"
+defaultTargets = ["Fifteen", "Sixteen", "Seventeen", "UncondSixteen", "SeventeenM3", "UncondSeventeenM4"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.37.1"
+
+# `Universal` (the definition `DiskCover.Universal` and the geometry used by every proof here)
+# is Erik Malkemus's MIT-licensed Lean development, subdirectory `fourteen/` of
+# https://github.com/erikmalk/unit-disk-cover, pinned to release v1.1.0.
+[[require]]
+name = "universal"
+git = "https://github.com/erikmalk/unit-disk-cover.git"
+subDir = "fourteen"
+rev = "7aeb9256f04dcf0f6dbc2a3f4ca3101efb589bf4"
+
+# Conditional proofs: lean/Fifteen.lean, lean/Sixteen.lean, lean/Seventeen.lean.
+[[lean_lib]]
+name = "Fifteen"
+
+[[lean_lib]]
+name = "Sixteen"
+
+[[lean_lib]]
+name = "Seventeen"
+
+# Verified checker. `UncondCore` has no Mathlib import, so it can be precompiled.
+[[lean_lib]]
+name = "UncondCore"
+srcDir = "uncond16"
+globs = ["UncondCore.*"]
+precompileModules = true
+
+[[lean_lib]]
+name = "Uncond"
+srcDir = "uncond16"
+globs = ["Uncond.+"]
+
+# Sigma >= 16 with no hypotheses.
+[[lean_lib]]
+name = "UncondSixteen"
+srcDir = "uncond16"
+
+# Sigma >= 17: pure-kernel 5-of-7 discharge (SeventeenM3) and 6-of-7 discharge (UncondSeventeenM4).
+[[lean_lib]]
+name = "SeventeenM3"
+srcDir = "uncond16"
+
+[[lean_lib]]
+name = "UncondSeventeenM4"
+srcDir = "uncond16"

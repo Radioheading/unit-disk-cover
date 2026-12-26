@@ -1,6 +1,8 @@
 # sigma ≥ 17 的 Lean 证明：进度报告
 
-最后更新：2026-12-25。工作目录 `/data/home/xingyangl/disk-lab.i0sgij/uncond17_opus/`，Lean 4.37.1，Mathlib v4.37.1。
+最后更新：2026-12-25。Lean 4.37.1，Mathlib v4.37.1。
+
+> **公开仓库说明：** 本报告写于私人工作目录。文中提到的 `work/`（包括 `work/cpp17/`）、`markplan` 程序、`UncondPhi/` 和 `PhiCore/` 没有放进公开仓库；最终定理只依赖 `lean/uncond16/` 里已发布的文件。Lake 配置现在是 `lean/lakefile.toml`，在 `lean/` 里运行 `lake build UncondSeventeenM4`。
 
 ## 结论
 

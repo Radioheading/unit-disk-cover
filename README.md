@@ -72,6 +72,8 @@ D(d) + R(d) < -\frac{3}{64} = -0.046875 \quad \forall\, d \in [0, 60] \qquad (\t
     ├── Seventeen.lean           # 7,795-line Lean 4.37.1 conditional proof of σ ≥ 17 (0 sorry, 110 fields & 48 anchors kernel-checked)
     ├── Sixteen.lean             # 3,540-line Lean 4.37.1 conditional proof of σ ≥ 16 (0 sorry, 80 fields kernel-checked)
     ├── Fifteen.lean             # 1,715-line Lean 4.37.1 companion proof of σ ≥ 15 (0 sorry)
+    ├── lakefile.toml            # Lake workspace: Mathlib v4.37.1 + Malkemus's `Universal` (pinned), all libraries
+    ├── lean-toolchain, lake-manifest.json
     └── README.md                # Exact Lean 4 scope, hypotheses & reproduction
 ```
 
@@ -95,6 +97,13 @@ Expected final lines on both builds (identical on AArch64 and x86_64):
 100.000% verified. 0 failed, 0 remaining.
 ```
 
+> **Portability notes for `seventeen/verify.sh`** (the script is frozen: `seventeen/` must stay byte-identical to the audited archive, so these are workarounds, not edits; see issue #2):
+> - **Bash ≥ 4.4 is required.** macOS `/bin/bash` 3.2 aborts with `extra[@]: unbound variable` under `set -u`. Install a newer Bash (e.g. `brew install bash`) and run `"$(brew --prefix)/bin/bash" verify.sh`.
+> - **GCC with OpenMP is required**, and the script calls `g++` by name. On macOS `g++` is Apple Clang (no `-fopenmp`); put Homebrew GCC first under that name, e.g. `mkdir -p /tmp/gcc-shim && ln -sf "$(command -v g++-15)" /tmp/gcc-shim/g++ && PATH=/tmp/gcc-shim:$PATH bash verify.sh` (use your installed `g++-NN`).
+> - **Scratch directory:** if a directory `tmp/` exists next to the repository checkout (`seventeen/../../tmp`), the ~709 MB scratch directory is created there instead of inside `seventeen/`; it is deleted on exit either way.
+> - **Threads:** `OMP_NUM_THREADS=14` is fixed inside the script; on other core counts it still runs correctly, only the wall time changes.
+> - The `-Wmissing-field-initializers` warning for `Core::cross`/`Core::diag` in `spectrum16.cpp` (seen only if you add `-Wall -Wextra`) is harmless: aggregate initialization zeroes those fields.
+
 ### 2. Verify σ ≥ 16 Pure-1D Certificate (`verifier/`, ~1 min normal / ~2.5 min UBSan audit)
 
 ```bash
@@ -106,28 +115,37 @@ python3 check_independent.py   # optional independent Python/SciPy check (84,228
 
 ### 3. Check Lean 4 Formalizations (Unconditional σ ≥ 16 + Conditional σ ≥ 17 / 16 / 15)
 
-```bash
-# Unconditional zero-C++ proof of σ ≥ 16 (inside a Lean 4.37.1 + Mathlib workspace with lean/uncond16/):
-lake build UncondCore Uncond Sixteen
-lake env lean --stdin < lean/uncond16/UncondSixteen.lean
+#### Build from a fresh clone
 
-# Conditional pure-kernel reductions (0 sorry, 0 native_decide, [propext, Classical.choice, Quot.sound] only):
-lake env lean --stdin < lean/Seventeen.lean
-lake env lean --stdin < lean/Sixteen.lean
-lake env lean --stdin < lean/Fifteen.lean
+`lean/` is a self-contained Lake workspace (Lean `v4.37.1`, Mathlib `v4.37.1`, and Erik Malkemus's `Universal` library pinned to `erikmalk/unit-disk-cover@7aeb9256`, subdirectory `fourteen/`).
+
+```bash
+# once: install elan, the Lean toolchain manager
+curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+export PATH="$HOME/.elan/bin:$PATH"
+
+git clone https://github.com/Radioheading/unit-disk-cover.git
+cd unit-disk-cover/lean
+lake exe cache get                   # prebuilt Mathlib .olean files
+lake build Fifteen Sixteen Seventeen # conditional pure-kernel proofs (0 sorry, 0 native_decide)
+lake build UncondSixteen             # σ ≥ 16, zero hypotheses (one native_decide)
+lake build UncondSeventeenM4         # σ ≥ 17, single premise H_phi_neg (two native_decide)
 ```
+
+Every file ends with `#print axioms`, so the build prints the axiom lists quoted below. The two `native_decide` targets are verified on Linux x86_64; on macOS arm64 the Lean runtime crashed during the certificate evaluation, so build those on Linux (see [lean/README.md](lean/README.md#build-from-a-fresh-clone)). Measured times are in [lean/README.md](lean/README.md#build-from-a-fresh-clone).
 
 > **Transparency on Lean 4 scope:**
 > - **σ ≥ 16 (`lean/uncond16/UncondSixteen.lean`)** is **unconditional with ZERO external C++**: `theorem sixteen_coverable_unconditional : DiskCover.Universal 16` has zero hypotheses and zero `sorry`. `H_omega`, `H_ell`, and the soundness theorem `Cert.certOK_sound` are proved using only `[propext, Classical.choice, Quot.sound]`; a single `native_decide` evaluates `certOK` over 3,200 intervals (~3m 20s on a 256-thread host).
 > - **σ ≥ 17 (`lean/uncond16/UncondSeventeenM4.lean` & `lean/Seventeen.lean`)**:
 >   - `lean/Seventeen.lean` (7,795 lines, pure kernel `[propext, Classical.choice, Quot.sound]`, zero `native_decide`, zero `sorry`) proves the full reduction and kernel-checks all 110 velocity fields, 256 cell weights, 9,984 count inequalities, and 48 anchor placements conditional on 7 numerical hypotheses.
->   - `lean/uncond16/SeventeenM3.lean` discharges **5 of the 7 hypotheses inside Lean 4's pure kernel** (zero `native_decide`), and **`lean/uncond16/UncondSeventeenM4.lean`** (`theorem seventeen_coverable_one_premise`, zero `sorry`) discharges the 6th (`H_marked_radial`, soundness `Cert.Mark.certOK_sound` proved in pure kernel + 1 `native_decide` over 2,821 intervals in 127 s), leaving **only the single 3D triangle scan `H_phi_neg`** verified by `seventeen/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
+>   - `lean/uncond16/SeventeenM3.lean` discharges **5 of the 7 hypotheses inside Lean 4's pure kernel** (zero `native_decide`), and **`lean/uncond16/UncondSeventeenM4.lean`** (`theorem seventeen_coverable_one_premise`, zero `sorry`) discharges the 6th (`H_marked_radial`, soundness `Cert.Mark.certOK_sound` proved in pure kernel + 1 `native_decide` over 2,821 intervals in 127 s; with `Cert.cert_ok` the target uses two `native_decide` in total), leaving **only the single 3D triangle scan `H_phi_neg`** verified by `seventeen/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
 
 ---
 
 ## AI Provenance & Credits
 
 * **Steering & Verification Architecture**: Xingyang Li & Kunpeng Wang (Massachusetts Institute of Technology) — problem decomposition, dead-end diagnosis, cross-model orchestration, independent multi-architecture & adversarial audit pipeline.
+* **Lean foundation**: Erik Malkemus — the `Universal` library (`DiskCover.Universal` and its geometry) imported by every Lean file here, from the MIT-licensed [erikmalk/unit-disk-cover](https://github.com/erikmalk/unit-disk-cover) (`fourteen/`, pinned as a Lake dependency).
 * **Multi-Model Research Team**:
   * **Gemini 4 Neon `xhigh`**: Invented and validated the Zero-Wrapping 3D formulation (eliminating positive 3D motion terms, introducing order-12 star squares and disk-smoothed 2-point anchors).
   * **GPT-6.3 Astra `xhigh`**: Discovered the pure-1D two-operator Fourier square completion (σ ≥ 16), authored `lean/Seventeen.lean`, `lean/Sixteen.lean`, and `lean/Fifteen.lean`, and engineered the zero-dependency 3,416-line `seventeen/` verifier achieving `0 failed, 0 remaining`.
@@ -143,3 +161,5 @@ lake env lean --stdin < lean/Fifteen.lean
 * P. Perrault — [*Any 12 points can be covered by disjoint unit disks*](https://arxiv.org/abs/2612.16399) (Dec 2026, closed disks)
 * J. Chen — [*Covering thirteen points by disjoint open unit discs*](https://hexagonmath.org/2612.03260v1) (Dec 2026, σ ≥ 13)
 * E. Malkemus — [`unit-disk-cover` v1.1.0](https://github.com/erikmalk/unit-disk-cover) & [ContextGrip Research](https://localhoist.ai/research/unit-disk-cover) (Dec 2026, 14 ≤ σ ≤ 37)
+
+**Lean dependency.** All Lean files here import `Universal`, Erik Malkemus's MIT-licensed Lean 4 library (definition of `DiskCover.Universal` and the supporting geometry) from [erikmalk/unit-disk-cover](https://github.com/erikmalk/unit-disk-cover), subdirectory `fourteen/`. It is not copied into this repository; `lean/lakefile.toml` requires it at commit `7aeb9256f04dcf0f6dbc2a3f4ca3101efb589bf4` (v1.1.0).

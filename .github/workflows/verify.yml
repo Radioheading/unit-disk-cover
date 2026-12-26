@@ -1,0 +1,137 @@
+name: Verify Certificates
+
+# Automatic runs (push to main, pull requests) only when proof inputs change, and only
+# the fast checks. The UBSan audit, the full sigma >= 17 scan and the Lean build are
+# manual: Actions -> Verify Certificates -> Run workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "verifier/**"
+      - "seventeen/**"
+      - "scripts/**"
+      - "lean/**"
+      - ".github/workflows/verify.yml"
+  pull_request:
+    paths:
+      - "verifier/**"
+      - "seventeen/**"
+      - "scripts/**"
+      - "lean/**"
+      - ".github/workflows/verify.yml"
+  workflow_dispatch:
+    inputs:
+      verifier_audit:
+        description: "verifier/verify.sh audit (UBSan + std::nextafter), ~10-30 min"
+        type: boolean
+        default: false
+      seventeen:
+        description: "Full sigma >= 17 run: seventeen/verify.sh (normal ~1.5 h, audit ~3-4 h on 4 vCPU)"
+        type: choice
+        options: [skip, normal, audit]
+        default: skip
+      lean:
+        description: "Lean build: lake exe cache get && lake build in lean/ (long: two native_decide certificates)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: Fast checks (sigma >= 16 verifier, Python cross-checks, cap.cpp)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install NumPy and SciPy
+        run: python3 -m pip install --no-cache-dir numpy scipy
+
+      - name: sigma >= 16 C++17 interval verifier (normal)
+        run: bash verifier/verify.sh
+
+      - name: sigma >= 16 independent Python/SciPy cross-check
+        working-directory: verifier
+        run: python3 check_independent.py
+
+      - name: sigma >= 17 independent Python/SciPy cross-check
+        if: hashFiles('scripts/check_independent17.py') != ''
+        run: python3 scripts/check_independent17.py
+
+      - name: seventeen/cap.cpp (ordinary and marked)
+        working-directory: seventeen
+        run: |
+          flags=(-std=c++17 -O3 -ffp-contract=off -fno-fast-math)
+          g++ "${flags[@]}" cap.cpp -o "$RUNNER_TEMP/cap_ord"
+          "$RUNNER_TEMP/cap_ord" < cap.txt
+          g++ "${flags[@]}" -DMARKED cap.cpp -o "$RUNNER_TEMP/cap_mark"
+          "$RUNNER_TEMP/cap_mark" < cap.txt
+
+      - name: Compile-check all seventeen/ translation units
+        working-directory: seventeen
+        run: |
+          flags=(-std=c++17 -O3 -ffp-contract=off -fno-fast-math -fopenmp)
+          for src in cap.cpp spectrum16.cpp repair16.cpp radial17.cpp scan.cpp; do
+            g++ "${flags[@]}" -fsyntax-only "$src"
+          done
+          for src in cap.cpp spectrum16.cpp repair16.cpp; do
+            g++ "${flags[@]}" -DMARKED -fsyntax-only "$src"
+          done
+
+  verifier-audit:
+    name: sigma >= 16 verifier audit build (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.verifier_audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: verifier/verify.sh audit
+        run: bash verifier/verify.sh audit
+
+  seventeen:
+    name: Full sigma >= 17 verification (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.seventeen != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: seventeen/verify.sh ${{ inputs.seventeen }}
+        run: bash seventeen/verify.sh "${{ inputs.seventeen }}"
+
+  lean:
+    name: Lean 4 build (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.lean
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch prebuilt Mathlib
+        run: lake exe cache get
+      - name: lake build (all default targets)
+        run: lake build
