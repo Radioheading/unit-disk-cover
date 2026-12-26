@@ -6,7 +6,7 @@ This document records the independent verification completed prior to public rel
 
 ## 1. Five-Way Independent Audit of $\sigma \ge 17$ (`seventeen/`)
 
-The directory `seventeen/` is byte-for-byte identical to the audited archive `SeventeenClean.zip` (`SHA-256 ec1af2f537c7cdb7de5464c07fc0454b8bd8b67d6f7ad57a19f6dc729223c600`): 5 C++17 translation units, 7 headers (3,416 lines total), 6 rational data files, `verify.sh`, and `Proof17.md`.
+The directory `seventeen/` is byte-for-byte identical to the audited archive `SeventeenClean.zip` (`SHA-256 ec1af2f537c7cdb7de5464c07fc0454b8bd8b67d6f7ad57a19f6dc729223c600`): 5 C++17 translation units, 7 headers (3,416 lines total), 6 rational data files, `verify.sh`, and `Proof17.md`. To check a checkout file by file, run `sha256sum -c scripts/seventeen.sha256` from the repository root.
 
 | Audit Layer | Environment / Auditor | Verdict | Verified Output & Notes |
 |---|---|---|---|
