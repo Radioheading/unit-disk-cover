@@ -2,6 +2,8 @@
 import numpy as np
 from scipy.special import j0, j1, roots_legendre
 from math import pi, sqrt
+if not __debug__:
+    raise SystemExit('error: the checks are assert statements; run without python -O / PYTHONOPTIMIZE')
 rt=sqrt(3)
 w=iter(map(int,open('weights.txt').read().split()))
 def values(n):

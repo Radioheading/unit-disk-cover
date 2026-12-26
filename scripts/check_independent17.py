@@ -16,7 +16,8 @@ of the C++17 verifier, leaving all files in `seventeen/` byte-for-byte intact:
   6. All 48 disk-smoothed 2-point anchors (strict clearance + Lipschitz margin)
   7. Star-square combinatorial identity (1/3 diag, 5 cross, orders 0..12 across
      all 633 stars), 4-way anchor triangle identity, and 50,000-pose Monte Carlo
-     truth-serum verifying (I) pointwise and exact pair/triple decomposition (II)
+     truth-serum verifying (I) at every sampled pose where it applies and exact
+     pair/triple decomposition (II)
 
 Usage:
     python3 scripts/check_independent17.py [path/to/seventeen]
@@ -700,7 +701,7 @@ def check_star_and_anchor_identities(cert: dict) -> tuple[float, float]:
 
 def check_monte_carlo_truth_serum(
     moves: np.ndarray, cert: dict, by_cell: list[list[tuple[int, float, float, float]]], n_poses: int = 50_000
-) -> tuple[int, float, float]:
+) -> tuple[int, int, float, float]:
     """50,000-pose truth-serum on a real 17-point set verifying:
       - Exact match between pose-averaged RHS(I) and its (II) pair+triple decomposition
       - Pointwise validity of pose inequality (I) on non-repairable poses
@@ -807,7 +808,8 @@ def check_monte_carlo_truth_serum(
 
     # 7d. Pointwise pose inequality (I) AND exact 272-pair / 4080-triple decomposition of D
     valid_poses = np.flatnonzero((M >= 1) & (M <= 13))
-    n_checked = min(len(valid_poses), 5000)
+    n_checked = len(valid_poses)
+    n_pointwise = 0
     D_pose_total = 0.0
     D_pair_tensor = np.zeros((17, 17), dtype=np.float64)       # sum_{poses} sum_e A_e L_e(i, j)
     D_tri_tensor = np.zeros((17, 17, 17), dtype=np.float64)    # sum_{poses} J_{ab}(i; j, k) / 4080
@@ -897,6 +899,7 @@ def check_monte_carlo_truth_serum(
 
         D_pose_total += D_val
         if m_val >= 2 or (m_val == 1 and all_k_pos):
+            n_pointwise += 1
             assert D_val - T1_val >= rhs_pose[p_idx] - 1e-9, (
                 f"Pose inequality (I) violated at pose {p_idx} (M={m_val}): "
                 f"LHS={D_val - T1_val} < RHS={rhs_pose[p_idx]}"
@@ -927,7 +930,7 @@ def check_monte_carlo_truth_serum(
     D_decomp_err = abs(mean_D_pose - mean_D_tri)
 
     assert rhs_decomp_err < 1e-13 and D_decomp_err < 1e-13
-    return n_poses, rhs_decomp_err, D_decomp_err
+    return n_poses, n_pointwise, rhs_decomp_err, D_decomp_err
 
 
 # ---------------------------------------------------------------------------
@@ -935,6 +938,8 @@ def check_monte_carlo_truth_serum(
 # ---------------------------------------------------------------------------
 
 def main() -> int:
+    if not __debug__:
+        sys.exit("error: the checks are assert statements; run without python -O / PYTHONOPTIMIZE")
     parser = argparse.ArgumentParser(description="Independent Python/SciPy cross-check for seventeen/")
     parser.add_argument(
         "dir",
@@ -984,10 +989,10 @@ def main() -> int:
     )
 
     star_err, anc_err = check_star_and_anchor_identities(cert)
-    n_poses, rhs_err, d_err = check_monte_carlo_truth_serum(moves, cert, by_cell, n_poses=args.poses)
+    n_poses, n_pointwise, rhs_err, d_err = check_monte_carlo_truth_serum(moves, cert, by_cell, n_poses=args.poses)
     print(
         f"[7/7] Identities & {n_poses:,}-pose truth-serum: PASS "
-        f"(star err = {star_err:.2e}, anchor err = {anc_err:.2e}, "
+        f"((I) holds at all {n_pointwise:,} poses where it applies, star err = {star_err:.2e}, anchor err = {anc_err:.2e}, "
         f"MC RHS decomp err = {rhs_err:.2e}, MC D decomp err = {d_err:.2e})"
     )
     print(f"ALL 7/7 INDEPENDENT CHECKS PASSED in {time.perf_counter() - t0:.2f}s")
