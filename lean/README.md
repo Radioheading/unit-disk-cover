@@ -18,6 +18,15 @@ All files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**,
 ```
 - See [uncond16/REPORT.md](uncond16/REPORT.md) for module breakdown and build instructions.
 
+## 0b. One-Premise Lean 4 Proof of $\sigma \ge 17$ (`lean/uncond16/UncondSeventeenM4.lean`, 6 of 7 Hypotheses Eliminated!)
+
+- **Statement**: `theorem seventeen_coverable_one_premise (H_phi_neg : ∀ a b c, Domain a b c → Phi a b c < 0) : DiskCover.Universal 17` (**zero `sorry`, 6 of 7 original hypotheses discharged inside Lean 4!**)
+- **Breakdown**:
+  - `lean/uncond16/SeventeenM3.lean` discharges **5 of 7 hypotheses** (`H_projection`, `H_tile`, `H_marked_tile`, `H_ell`, `H_marked_ell`) in Lean 4's **pure kernel** (`[propext, Classical.choice, Quot.sound]`, zero `native_decide`).
+  - `lean/uncond16/UncondSeventeenM4.lean` discharges the **6th hypothesis (`H_marked_radial`)**: `Cert.Mark.certOK_sound` is proved in Lean 4's pure kernel (`[propext, Classical.choice, Quot.sound]`), and `Uncond/MarkCertificate.lean` evaluates `Cert.Mark.cert_ok` over 2,821 intervals via `native_decide` (127 s on 256 threads).
+  - Only the single 3D triangle inequality `H_phi_neg` remains external (verified by `../seventeen/verify.sh`).
+- Build command inside `lean/uncond16/`: `lake build UncondSeventeenM4` (see [uncond16/REPORT17.md](uncond16/REPORT17.md)).
+
 ## Scope & Transparency for Conditional Pure-Kernel Files
 
 `Seventeen.lean` and `Sixteen.lean` are **pure-kernel conditional formalizations** (zero `native_decide`, `[propext, Classical.choice, Quot.sound]` only): they prove the entire mathematical reduction and check all discrete certificate tables (velocity fields, cell weights, anchor placements, and finite count inequalities) inside Lean 4's pure kernel, while taking the continuous numerical interval inequalities as explicit theorem hypotheses discharged by the standalone zero-dependency C++17 outward-interval verifiers (`../seventeen/` and `../verifier/`).

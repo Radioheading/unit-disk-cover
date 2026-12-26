@@ -2,6 +2,8 @@
 
 Self-contained computer-assisted proofs that **any 17 points in ℝ² can be covered by pairwise disjoint open unit disks** (σ ≥ 17), narrowing the open-disk planar covering constant (Inaba's problem) to **17 ≤ σ ≤ 37** when combined with Erik Malkemus's 38-point obstruction.
 
+> **Preprint:** Submitted to Hexagon (`hexagon:2612.07989`, Dec 25, 2026) — Xingyang Li & Kunpeng Wang (MIT).
+
 ![Deforming the hexagonal packing and progress on Inaba's unit-disk covering problem](docs/fig_hero_17.png)
 
 This repository ships **two clean, self-contained proof packages**:
@@ -114,13 +116,15 @@ lake env lean --stdin < lean/Fifteen.lean
 
 > **Transparency on Lean 4 scope:**
 > - **σ ≥ 16 (`lean/uncond16/UncondSixteen.lean`)** is **unconditional with ZERO external C++**: `theorem sixteen_coverable_unconditional : DiskCover.Universal 16` has zero hypotheses and zero `sorry`. `H_omega`, `H_ell`, and the soundness theorem `Cert.certOK_sound` are proved using only `[propext, Classical.choice, Quot.sound]`; a single `native_decide` evaluates `certOK` over 3,200 intervals (~3m 20s on a 256-thread host).
-> - **σ ≥ 17 (`lean/Seventeen.lean`, 7,795 lines)** compiles with zero `sorry`, zero `native_decide`, and exclusively `[propext, Classical.choice, Quot.sound]`, proving the full theoretical reduction and kernel-checking all 110 velocity fields, 256 cell weights, 9,984 count inequalities, and 48 anchor placements **conditional on 7 continuous numerical interval bounds** discharged by `seventeen/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
+> - **σ ≥ 17 (`lean/uncond16/UncondSeventeenM4.lean` & `lean/Seventeen.lean`)**:
+>   - `lean/Seventeen.lean` (7,795 lines, pure kernel `[propext, Classical.choice, Quot.sound]`, zero `native_decide`, zero `sorry`) proves the full reduction and kernel-checks all 110 velocity fields, 256 cell weights, 9,984 count inequalities, and 48 anchor placements conditional on 7 numerical hypotheses.
+>   - `lean/uncond16/SeventeenM3.lean` discharges **5 of the 7 hypotheses inside Lean 4's pure kernel** (zero `native_decide`), and **`lean/uncond16/UncondSeventeenM4.lean`** (`theorem seventeen_coverable_one_premise`, zero `sorry`) discharges the 6th (`H_marked_radial`, soundness `Cert.Mark.certOK_sound` proved in pure kernel + 1 `native_decide` over 2,821 intervals in 127 s), leaving **only the single 3D triangle scan `H_phi_neg`** verified by `seventeen/`. See [lean/README.md](lean/README.md) and [AUDIT.md](AUDIT.md) for full details.
 
 ---
 
 ## AI Provenance & Credits
 
-* **Steering & Verification Architecture**: Xingyang Li & Kunpeng Wang (problem decomposition, dead-end diagnosis, cross-model orchestration, independent multi-architecture & adversarial audit pipeline).
+* **Steering & Verification Architecture**: Xingyang Li & Kunpeng Wang (Massachusetts Institute of Technology) — problem decomposition, dead-end diagnosis, cross-model orchestration, independent multi-architecture & adversarial audit pipeline.
 * **Multi-Model Research Team**:
   * **Gemini 4 Neon `xhigh`**: Invented and validated the Zero-Wrapping 3D formulation (eliminating positive 3D motion terms, introducing order-12 star squares and disk-smoothed 2-point anchors).
   * **GPT-6.3 Astra `xhigh`**: Discovered the pure-1D two-operator Fourier square completion (σ ≥ 16), authored `lean/Seventeen.lean`, `lean/Sixteen.lean`, and `lean/Fifteen.lean`, and engineered the zero-dependency 3,416-line `seventeen/` verifier achieving `0 failed, 0 remaining`.

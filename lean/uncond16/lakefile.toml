@@ -61,3 +61,10 @@ srcDir = "work"
 name = "certrun"
 root = "CertRun"
 srcDir = "work"
+
+# Sigma >= 17: pure-kernel 5-of-7 discharge (SeventeenM3) and 6-of-7 discharge (UncondSeventeenM4).
+[[lean_lib]]
+name = "SeventeenM3"
+
+[[lean_lib]]
+name = "UncondSeventeenM4"
