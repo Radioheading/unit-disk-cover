@@ -52,6 +52,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: seventeen/ matches the frozen checksums
+        run: |
+          sha256sum --check --quiet scripts/seventeen.sha256
+          diff <(git ls-files seventeen | LC_ALL=C sort) <(cut -c67- scripts/seventeen.sha256 | LC_ALL=C sort)
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
