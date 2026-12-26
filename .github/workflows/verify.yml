@@ -1,0 +1,72 @@
+name: Verify Certificates
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_audit:
+        description: "Also run verifier/verify.sh audit (UBSan + std::nextafter)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-sigma-16:
+    name: Verify sigma >= 16 (C++17 + Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install NumPy and SciPy
+        run: python3 -m pip install --no-cache-dir numpy scipy
+
+      - name: Run C++17 interval verifier (normal)
+        run: bash verifier/verify.sh
+
+      - name: Run independent Python/SciPy cross-check
+        working-directory: verifier
+        run: python3 check_independent.py
+
+      - name: Run C++17 interval verifier (UBSan + nextafter audit)
+        if: inputs.run_audit == true
+        run: bash verifier/verify.sh audit
+
+  verify-sigma-17-stage1:
+    name: Verify sigma >= 17 Stage 1 (cap + compile checks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run cap.cpp (ordinary and marked)
+        working-directory: seventeen
+        run: |
+          flags=(-std=c++17 -O3 -ffp-contract=off -fno-fast-math)
+          g++ "${flags[@]}" cap.cpp -o /tmp/cap_ord
+          /tmp/cap_ord < cap.txt
+          g++ "${flags[@]}" -DMARKED cap.cpp -o /tmp/cap_mark
+          /tmp/cap_mark < cap.txt
+
+      - name: Compile-check all seventeen/ C++17 translation units
+        working-directory: seventeen
+        run: |
+          flags=(-std=c++17 -O3 -ffp-contract=off -fno-fast-math -fopenmp)
+          for src in cap.cpp spectrum16.cpp repair16.cpp radial17.cpp scan.cpp; do
+            g++ "${flags[@]}" -fsyntax-only "$src"
+          done
+          for src in cap.cpp spectrum16.cpp repair16.cpp; do
+            g++ "${flags[@]}" -DMARKED -fsyntax-only "$src"
+          done

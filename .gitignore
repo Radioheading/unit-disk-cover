@@ -1,0 +1,15 @@
+# C++ verifier build artifacts
+verifier/radial
+verifier/cover
+verifier/radial.dat
+
+# Seventeen temporary/scratch outputs
+seventeen/seventeen.*/
+seventeen/remaining-*.txt
+
+# Lean 4 / Lake build cache
+.lake/
+
+# Python
+__pycache__/
+*.pyc
