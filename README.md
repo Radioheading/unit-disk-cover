@@ -65,6 +65,8 @@ D(d) + R(d) < -\frac{3}{64} = -0.046875 \quad \forall\, d \in [0, 60] \qquad (\t
 ├── verifier/                    # Standalone 816-line C++17 verifier for σ ≥ 16 (~1 min)
 │   ├── bounds.hpp, special.hpp, arcs.hpp, motions.hpp, radial.cpp, cover.cpp
 │   ├── weights.txt, motions.txt, check_independent.py, verify.sh
+├── scripts/
+│   └── check_independent17.py   # Standalone Python/SciPy cross-check for seventeen/ (~30 s)
 └── lean/
     ├── uncond16/                # Zero-C++ unconditional Lean 4 proof of σ ≥ 16 (0 hypotheses, 0 sorry; H_omega, H_ell & certOK_sound pure kernel + 1 native_decide)
     ├── Seventeen.lean           # 7,795-line Lean 4.37.1 conditional proof of σ ≥ 17 (0 sorry, 110 fields & 48 anchors kernel-checked)
@@ -83,6 +85,7 @@ D(d) + R(d) < -\frac{3}{64} = -0.046875 \quad \forall\, d \in [0, 60] \qquad (\t
 cd seventeen
 bash verify.sh        # IEEE-754 outward-rounding build (-ffp-contract=off -fno-fast-math)
 bash verify.sh audit  # std::nextafter + UBSan + float-cast-overflow + _GLIBCXX_ASSERTIONS
+python3 ../scripts/check_independent17.py  # optional independent Python/SciPy cross-check (~30 s)
 ```
 
 Expected final lines on both builds (identical on AArch64 and x86_64):
