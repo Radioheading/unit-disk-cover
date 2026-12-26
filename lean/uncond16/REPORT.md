@@ -1,5 +1,7 @@
 # σ ≥ 16：三个数值假设已全部在 Lean 4 里证明
 
+> **公开仓库说明：** 本报告写于私人工作目录。文中提到的 `work/`（实验和生成脚本，如 `work/Plan.lean`、`work/CertRun.lean`、`work/cpp`、`work/Milestone2.lean`）没有放进公开仓库，证明也不需要它们。Lake 配置现在是 `lean/lakefile.toml`，`Universal/` 来自 Erik Malkemus 的 [erikmalk/unit-disk-cover](https://github.com/erikmalk/unit-disk-cover)（`fourteen/`，MIT 许可），作为 Lake 依赖引入。也可以直接 `lake build UncondSixteen`，构建时会打印下面的公理。
+
 **结论：** `UncondSixteen.lean` 里的 `theorem sixteen_coverable_unconditional : DiskCover.Universal 16` 没有任何假设，也没有 `sorry`。证明过程不用任何 C++ 程序。
 
 它比三条标准公理多依赖一条：`native_decide` 对一个布尔函数求值的结果。这个布尔函数的正确性已经在 Lean 里对着 `Sixteen.D` 和 `Sixteen.R` 证完，那一部分只用三条标准公理。
@@ -33,9 +35,9 @@
 ## 怎么验证
 
 ```sh
-cd ~/disk-lab.i0sgij/uncond16
+cd lean            # 仓库里的 Lake 工作区（lakefile.toml 在 lean/）
 lake build UncondCore Uncond Sixteen
-lake env lean --stdin < UncondSixteen.lean
+lake env lean --stdin < uncond16/UncondSixteen.lean
 ```
 
 第一条命令真正做检查，第二条只是读取编译好的结果并打印公理。**先跑第一条再跑第二条**，否则第二条会找不到编译结果，或者读到旧的。

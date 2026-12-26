@@ -2,6 +2,30 @@
 
 All files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**, **zero warnings**, and **zero custom axioms**.
 
+> **Credit — `Universal` is Erik Malkemus's work.** Every file here starts with `import Universal`. That library (the definition `DiskCover.Universal`, `DiskCover.Area`, `DiskCover.Loss.Geometry` and the geometry they rest on) is **not** part of this repository: it is Erik Malkemus's MIT-licensed Lean development in [erikmalk/unit-disk-cover](https://github.com/erikmalk/unit-disk-cover), subdirectory `fourteen/`, and `lakefile.toml` pulls it as a Lake dependency pinned to commit `7aeb9256f04dcf0f6dbc2a3f4ca3101efb589bf4` (release v1.1.0).
+
+## Build from a fresh clone
+
+The Lake workspace is this directory (`lean/`): `lakefile.toml`, `lean-toolchain` (`leanprover/lean4:v4.37.1`) and `lake-manifest.json` (Mathlib `v4.37.1`, `Universal` at `7aeb9256`). The libraries `Fifteen`, `Sixteen`, `Seventeen` are `lean/*.lean`; `UncondCore`, `Uncond`, `UncondSixteen`, `SeventeenM3`, `UncondSeventeenM4` are under `lean/uncond16/`.
+
+```bash
+# once: install elan, the Lean toolchain manager (it fetches Lean 4.37.1 from lean-toolchain)
+curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+export PATH="$HOME/.elan/bin:$PATH"
+
+git clone https://github.com/Radioheading/unit-disk-cover.git
+cd unit-disk-cover/lean
+lake exe cache get                  # prebuilt Mathlib .olean files (~9,200 files)
+lake build Fifteen Sixteen Seventeen # conditional proofs of σ ≥ 15, 16, 17 (pure kernel)
+lake build UncondSixteen            # σ ≥ 16 with no hypotheses (one native_decide)
+lake build UncondSeventeenM4        # σ ≥ 17 with the single premise H_phi_neg (builds SeventeenM3 too)
+lake build                          # or: all of the above (the default targets)
+```
+
+Each file ends with `#print axioms`, so `lake build` prints the axiom lists quoted below. BUILD_TIMES_PLACEHOLDER
+
+`lean/uncond16/SeventeenM3.lean` repeats `lean/Seventeen.lean` byte for byte (its first 7,795 lines) and then adds the discharge of five hypotheses. We keep the copy as is: the shared part relies on the file-level `noncomputable section` and `open` lines of `Seventeen.lean`, so replacing it by `import Seventeen` would need new header lines, not only an import change. The two libraries are never imported together.
+
 ## 0. Unconditional Zero-C++ Proof of $\sigma \ge 16$ (`lean/uncond16/UncondSixteen.lean`)
 
 - **Statement**: `theorem sixteen_coverable_unconditional : DiskCover.Universal 16` (**zero hypotheses, zero external C++17!**)
@@ -25,7 +49,7 @@ All files compile cleanly under **Lean 4.37.1 + Mathlib** with **zero `sorry`**,
   - `lean/uncond16/SeventeenM3.lean` discharges **5 of 7 hypotheses** (`H_projection`, `H_tile`, `H_marked_tile`, `H_ell`, `H_marked_ell`) in Lean 4's **pure kernel** (`[propext, Classical.choice, Quot.sound]`, zero `native_decide`).
   - `lean/uncond16/UncondSeventeenM4.lean` discharges the **6th hypothesis (`H_marked_radial`)**: `Cert.Mark.certOK_sound` is proved in Lean 4's pure kernel (`[propext, Classical.choice, Quot.sound]`), and `Uncond/MarkCertificate.lean` evaluates `Cert.Mark.cert_ok` over 2,821 intervals via `native_decide` (127 s on 256 threads).
   - Only the single 3D triangle inequality `H_phi_neg` remains external (verified by `../seventeen/verify.sh`).
-- Build command inside `lean/uncond16/`: `lake build UncondSeventeenM4` (see [uncond16/REPORT17.md](uncond16/REPORT17.md)).
+- Build command inside `lean/`: `lake build UncondSeventeenM4` (see [uncond16/REPORT17.md](uncond16/REPORT17.md)).
 
 ## Scope & Transparency for Conditional Pure-Kernel Files
 
@@ -87,10 +111,4 @@ theorem sixteen_coverable
 
 ## Reproduction
 
-Run against any Lean 4.37.1 + Mathlib workspace defining `DiskCover.Universal`:
-
-```bash
-lake env lean --stdin < lean/Seventeen.lean
-lake env lean --stdin < lean/Sixteen.lean
-lake env lean --stdin < lean/Fifteen.lean
-```
+See [Build from a fresh clone](#build-from-a-fresh-clone) above. Inside `lean/`, a single file can also be checked against the built workspace with `lake env lean <file>`, e.g. `lake env lean Seventeen.lean`.
